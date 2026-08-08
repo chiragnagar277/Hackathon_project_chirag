@@ -1,0 +1,6 @@
+'use client';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { LayoutDashboard, FolderKanban, Plus, Sparkles } from 'lucide-react';
+
+export function Sidebar() { const pathname = usePathname(); const links = [{ href: '/', label: 'Dashboard', Icon: LayoutDashboard }, { href: '/projects/new', label: 'Projects', Icon: FolderKanban }]; return <aside className="h-screen w-64 bg-gray-900 border-r border-gray-800 p-4"><div className="flex items-center gap-3 pb-5 border-b border-gray-800"><Sparkles className="w-6 h-6 text-indigo-500" /><span className="font-bold text-lg">Devil Guddu</span></div><Link href="/projects/new" className="btn-primary mt-4 flex items-center justify-center gap-2"><Plus className="w-4 h-4" /> New Project</Link><nav className="mt-5 space-y-1">{links.map(({ href, label, Icon }) => <Link key={href} href={href} className={`flex items-center gap-3 px-3 py-2 rounded-lg ${pathname === href ? 'bg-indigo-600/20 text-indigo-400' : 'text-gray-400 hover:bg-gray-800'}`}><Icon className="w-5 h-5" />{label}</Link>)}</nav></aside>; }

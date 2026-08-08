@@ -1,0 +1,7 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
+import { Sidebar } from '../../../components/layout/Sidebar';
+
+export default function ProjectPage() { const { id } = useParams<{ id: string }>(); const [project, setProject] = useState<any>(null); useEffect(() => { fetch(`/api/projects/${id}`).then((r) => r.json()).then(setProject); }, [id]); if (!project) return <div className="h-screen bg-gray-950 flex items-center justify-center text-gray-400">Loading...</div>; return <div className="flex h-screen bg-gray-950"><Sidebar /><main className="flex-1 overflow-auto p-6"><div className="max-w-5xl mx-auto"><h1 className="text-2xl font-bold">{project.name}</h1><p className="text-gray-500 mt-2">{project.description}</p><div className="card mt-6"><div className="flex justify-between"><span>Status</span><span>{project.status}</span></div><div className="h-2 bg-gray-800 rounded mt-4"><div className="h-full bg-indigo-600 rounded" style={{ width: `${project.progress}%` }} /></div><p className="text-right text-xs text-gray-500 mt-1">{project.progress}%</p></div><div className="card mt-4"><h2 className="font-semibold mb-3">Tasks</h2>{project.tasks?.map((task: any) => <div className="border-b border-gray-800 py-3 last:border-0" key={task.id}><div className="flex justify-between"><span>{task.title}</span><span className="text-xs text-gray-500">{task.status}</span></div><p className="text-sm text-gray-500">{task.description}</p></div>)}</div></div></main></div>; }
