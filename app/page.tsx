@@ -1,20 +1,37 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Plus, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
-import { FolderKanban, Plus } from 'lucide-react';
-import { Sidebar } from '../components/layout/Sidebar';
+import { AppShell } from '../components/layout/AppShell';
+import { AgentPipeline, HeroVisual, ProviderCard, RecentActivity, RecentProjects, StatsGrid, SystemStatus } from '../components/dashboard/DashboardPanels';
 
-type Project = { id: string; name: string; description: string; status: string; progress: number };
+type DashboardData = {
+  stats: { projects: number; activeTasks: number; completedTasks: number; executions: number };
+  projects: { id: string; name: string; status: string; progress: number; updatedAt: string; tasks?: { status: string }[] }[];
+  activity: { id: string; message: string; level: string; createdAt: string }[];
+  agents: { id: string; name: string; role: string; status: string }[];
+  executionState: 'EXECUTING' | 'COMPLETE' | 'ERROR' | 'STANDBY';
+  activeAgent: string | null;
+  health: Record<string, { status: 'CONNECTED' | 'CONNECTING' | 'DISCONNECTED'; detail: string }>;
+  provider: { name: string; model: string; status: 'CONNECTED' | 'CONNECTING' | 'DISCONNECTED'; detail: string };
+};
 
 export default function Dashboard() {
-  const [projects, setProjects] = useState<Project[]>([]);
-  useEffect(() => { fetch('/api/projects').then((r) => r.json()).then(setProjects).catch(() => setProjects([])); }, []);
-  const count = (status: string) => projects.filter((project) => project.status === status).length;
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [error, setError] = useState('');
+  const [testing, setTesting] = useState(false);
+  const load = async () => { try { const response = await fetch('/api/dashboard', { cache: 'no-store' }); if (!response.ok) throw new Error('Unable to load dashboard'); setData(await response.json()); setError(''); } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to load dashboard'); } };
+  useEffect(() => { void load(); const timer = window.setInterval(() => void load(), 4000); return () => window.clearInterval(timer); }, []);
+  async function testConnection() { setTesting(true); await fetch('/api/ai/connection').catch(() => undefined); await load(); setTesting(false); }
 
-  return <div className="flex h-screen bg-gray-950"><Sidebar /><main className="flex-1 overflow-auto p-6"><div className="max-w-6xl mx-auto">
-    <div className="flex items-center justify-between mb-8"><h1 className="text-2xl font-bold">Dashboard</h1><Link href="/projects/new" className="btn-primary flex items-center gap-2"><Plus className="w-4 h-4" /> New Project</Link></div>
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">{[['Total Projects', projects.length, 'text-indigo-400'], ['Running', count('RUNNING'), 'text-amber-400'], ['Completed', count('COMPLETED'), 'text-emerald-400'], ['Failed', count('FAILED'), 'text-red-400']].map(([label, value, color]) => <div className="card" key={String(label)}><div className={`text-3xl font-bold ${color}`}>{value}</div><div className="text-sm text-gray-500">{label}</div></div>)}</div>
-    <h2 className="text-lg font-semibold mb-4">Recent Projects</h2><div className="grid gap-4">{projects.slice(0, 5).map((project) => <Link key={project.id} href={`/projects/${project.id}`} className="card hover:border-indigo-600/50 transition-colors"><div className="flex items-center justify-between gap-4"><div className="flex items-center gap-3 min-w-0"><FolderKanban className="w-5 h-5 text-indigo-500 shrink-0" /><div className="min-w-0"><h3 className="font-medium truncate">{project.name}</h3><p className="text-sm text-gray-500 line-clamp-1">{project.description}</p></div></div><span className="text-xs px-2 py-1 rounded-full bg-gray-800 text-gray-400 shrink-0">{project.status}</span></div></Link>)}</div>
-  </div></main></div>;
+  return <AppShell breadcrumb="Dashboard"><main className="dashboard-main">
+    <div className="dashboard-hero"><div><div className="eyebrow mb-3">Autonomous system</div><h1>Good to see you, <span>builder.</span></h1><p>Turn an idea into a living project with an autonomous execution plan.</p></div><Link href="/projects/new" className="btn-primary inline-flex items-center gap-2"><Plus className="h-4 w-4" /> New project</Link></div>
+    {error ? <div className="dashboard-card flex items-center justify-between gap-4 p-5 text-sm text-rose-200"><span>{error}</span><button className="btn-secondary inline-flex items-center gap-2" onClick={() => void load()}><RefreshCw className="h-4 w-4" /> Retry</button></div> : !data ? <div className="dashboard-card h-96 animate-pulse" /> : <>
+      <div className="dashboard-command-layout"><div className="dashboard-left"><HeroVisual active={data.executionState === 'EXECUTING'} state={data.executionState} activeAgent={data.activeAgent} /><AgentPipeline agents={data.agents} activeAgent={data.activeAgent} /></div><aside className="dashboard-right"><SystemStatus health={data.health} /><RecentActivity activity={data.activity} /><ProviderCard provider={data.provider} onTest={() => void testConnection()} testing={testing} /></aside></div>
+      <StatsGrid stats={data.stats} />
+      <RecentProjects projects={data.projects} />
+    </>}
+    <footer className="dashboard-footer">Built with <span>♥</span> by Devil Guddu</footer>
+  </main></AppShell>;
 }
